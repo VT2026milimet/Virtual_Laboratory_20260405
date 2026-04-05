@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Phòng Thí Nghiệm Ảo - V60.0</title>
     <script src="data.js"></script>
     <script src="tools.js"></script>
@@ -20,7 +20,29 @@
         }
         body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Segoe UI', Arial, sans-serif; background: radial-gradient(circle, #ffffff 0%, #e8f4f8 100%); }
         #stage { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
-        .screen { position: absolute; width: 90%; max-width: 1100px; height: 650px; background: var(--white); border-radius: 40px; display: none; flex-direction: row; overflow: hidden; box-shadow: 0 40px 100px rgba(0,0,0,0.15); }
+.screen { 
+    position: absolute; 
+    width: 95%; 
+    max-width: 1100px; 
+    height: 90vh; /* Chuyển từ 650px sang 90vh để tự khớp chiều cao điện thoại */
+    background: var(--white); 
+    border-radius: 20px; 
+    display: none; 
+    flex-direction: row; 
+    overflow: hidden; 
+    box-shadow: 0 40px 100px rgba(0,0,0,0.15); 
+}
+
+/* Thêm đoạn mã này vào ngay dưới class .screen để hỗ trợ điện thoại đứng */
+@media (max-width: 768px) {
+    .screen { flex-direction: column; height: 95vh; overflow-y: auto; }
+    .doctor-side { flex: none; height: 250px; border-right: none; border-bottom: 5px solid var(--gold-accent); }
+    .content-side { padding: 20px; }
+    .page1-h1 { font-size: 1.5rem; }
+    .doctor-name { font-size: 1.4rem; }
+    #s4-icon-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); padding-right: 10px; }
+    #s4-sidebar { width: 100px; }
+}
         .active { display: flex; }
 
         .doctor-side { flex: 1.1; background: var(--bg-light); position: relative; display: flex; align-items: center; justify-content: center; border-right: 6px solid var(--gold-accent); }
@@ -326,7 +348,38 @@ const eqDisplay = document.getElementById('equation-display');
         function updateLessons() { const g = document.getElementById('grade-select').value; const ls = document.getElementById('lesson-select'); ls.innerHTML = '<option value="">-- Bài --</option>'; if (g) { ls.disabled = false; Object.keys(experimentData[g]).forEach(l => ls.innerHTML += `<option value="${l}">${l}</option>`); } }
         function updateExperiments() { const g = document.getElementById('grade-select').value; const l = document.getElementById('lesson-select').value; const es = document.getElementById('exp-select'); es.innerHTML = '<option value="">-- Thí nghiệm --</option>'; if (l) { es.disabled = false; experimentData[g][l].forEach(e => es.innerHTML += `<option value="${e.name}">${e.name}</option>`); } }
         function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
-        function setupSidebar(mode) { currentMode = mode; const sidebar = document.getElementById('s4-sidebar'); sidebar.innerHTML = ""; const data = (mode === "TOOLS") ? groupedTools : groupedChems; Object.keys(data).forEach((nhom, i) => { const btn = document.createElement('button'); btn.className = 's4-cat-btn'; btn.innerText = (i + 1) + ". " + nhom; btn.onclick = () => renderGrid(nhom); sidebar.appendChild(btn); }); renderGrid(Object.keys(data)[0]); }
+ // Hàm giúp mọi thứ tự thu nhỏ lại nếu màn hình quá bé
+function autoScale() {
+    const stage = document.getElementById('stage');
+    const windowWidth = window.innerWidth;
+    const windowHeight = window.innerHeight;
+    
+    // Giả sử thiết kế chuẩn của bạn là 1200x800
+    const designWidth = 1200;
+    const designHeight = 800;
+    
+    const scaleX = windowWidth / designWidth;
+    const scaleY = windowHeight / designHeight;
+    const scale = Math.min(scaleX, scaleY, 1); // Lấy tỉ lệ nhỏ nhất để không bị tràn
+
+    stage.style.transform = `scale(${scale})`;
+    stage.style.transformOrigin = 'center center';
+}
+
+// Gọi hàm này mỗi khi xoay màn hình hoặc đổi kích thước
+window.addEventListener('resize', autoScale);
+window.addEventListener('load', autoScale);
+
+// Cập nhật lại hàm showScreen cũ của bạn để nó chạy autoScale
+function showScreen(id) { 
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); 
+    document.getElementById(id).classList.add('active'); 
+    autoScale(); // Thêm dòng này vào cuối hàm showScreen
+}
+      
+
+
+ function setupSidebar(mode) { currentMode = mode; const sidebar = document.getElementById('s4-sidebar'); sidebar.innerHTML = ""; const data = (mode === "TOOLS") ? groupedTools : groupedChems; Object.keys(data).forEach((nhom, i) => { const btn = document.createElement('button'); btn.className = 's4-cat-btn'; btn.innerText = (i + 1) + ". " + nhom; btn.onclick = () => renderGrid(nhom); sidebar.appendChild(btn); }); renderGrid(Object.keys(data)[0]); }
         function renderGrid(nhom) { const grid = document.getElementById('s4-icon-grid'); grid.innerHTML = ""; const items = (currentMode === "TOOLS") ? groupedTools[nhom] : groupedChems[nhom]; items.forEach(t => { const d = document.createElement('div'); d.className = 's4-unit'; d.onclick = () => { const reqStr = (currentMode === "TOOLS") ? currentExp.tools : currentExp.chems; if (!reqStr.split(',').map(s => s.trim()).includes(t.n)) return speak("Món " + t.n + " này không cần thiết đâu.", null, 'dr-avatar-s4'); if (selectedItems.includes(t.n)) return; selectedItems.push(t.n); const tray = document.getElementById('s4-tray'); const item = document.createElement('div'); item.className = 'tray-item'; item.innerHTML = `<img src="${iconPath}${t.f}" style="width:100%; height: 100%; object-fit: contain;">`; tray.appendChild(item); speak("Đã lấy " + t.n, null, 'dr-avatar-s4'); }; d.innerHTML = `<img src="${iconPath}${t.f}" class="s4-img" onerror="this.src='https://cdn-icons-png.flaticon.com/512/1048/1048953.png'"><span class="s4-label">${t.n}</span>`; grid.appendChild(d); }); }
         function validateCurrentMode() { const reqStr = (currentMode === "TOOLS") ? currentExp.tools : currentExp.chems; const missing = reqStr.split(',').map(s => s.trim()).filter(x => !selectedItems.includes(x)); if (missing.length > 0) speak("Bạn vẫn còn thiếu: " + missing.join(", "), null, 'dr-avatar-s4'); else { if (currentMode === "TOOLS") { finalSelection.tools = [...selectedItems]; selectedItems = []; document.getElementById('s4-tray').innerHTML = ""; document.getElementById('main-check-btn').innerText = "ĐÃ CHỌN XONG HÓA CHẤT"; setupSidebar("CHEMICALS"); speak("Tuyệt vời! Bây giờ hãy chọn các Hóa chất phù hợp cho phản ứng theo kiến thức đã học trên lớp nhé!", null, 'dr-avatar-s4'); } else { finalSelection.chems = [...selectedItems]; speak("Xong rồi! Mời bạn thực hành.", () => goToStep5(), 'dr-avatar-s4'); } } }
 
