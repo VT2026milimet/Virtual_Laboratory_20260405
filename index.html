@@ -22,15 +22,27 @@
         #stage { width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
 .screen { 
     position: absolute; 
-    width: 95%; 
+    width: 98%; /* Tăng lên để gần như chạm mép */
     max-width: 1100px; 
-    height: 90vh; /* Chuyển từ 650px sang 90vh để tự khớp chiều cao điện thoại */
+    height: 95vh; /* Cao gần hết màn hình */
     background: var(--white); 
-    border-radius: 20px; 
+    border-radius: 15px; 
     display: none; 
     flex-direction: row; 
     overflow: hidden; 
-    box-shadow: 0 40px 100px rgba(0,0,0,0.15); 
+    box-shadow: 0 20px 50px rgba(0,0,0,0.1); 
+}
+
+/* Quan trọng: Sửa đoạn Media Query này */
+@media (max-width: 768px) {
+    #stage { align-items: flex-start; padding-top: 10px; } /* Đẩy nội dung lên trên cùng */
+    .screen { 
+        width: 100vw; /* Tràn hẳn ra 2 bên mép điện thoại */
+        height: 100vh; 
+        border-radius: 0; /* Bỏ bo góc để cảm giác tràn màn hình */
+        flex-direction: column; 
+    }
+    .doctor-side { height: 200px; }
 }
 
 /* Thêm đoạn mã này vào ngay dưới class .screen để hỗ trợ điện thoại đứng */
@@ -350,33 +362,51 @@ const eqDisplay = document.getElementById('equation-display');
         function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
  // Hàm giúp mọi thứ tự thu nhỏ lại nếu màn hình quá bé
 function autoScale() {
-    const stage = document.getElementById('stage');
+    const screens = document.querySelectorAll('.screen');
     const windowWidth = window.innerWidth;
-    const windowHeight = window.innerHeight;
     
-    // Giả sử thiết kế chuẩn của bạn là 1200x800
-    const designWidth = 1200;
-    const designHeight = 800;
+    screens.forEach(screen => {
+        // Nếu là điện thoại (chiều rộng nhỏ hơn 768px)
+        if (windowWidth < 768) {
+            const content = screen.querySelector('.content-side') || screen.querySelector('#s4-main-area');
+            if (content) {
+                content.style.zoom = "0.9"; // Thu nhỏ nhẹ nội dung chữ và nút
+            }
+        } else {
+            // Trên máy tính thì để bình thường
+            const content = screen.querySelector('.content-side') || screen.querySelector('#s4-main-area');
+            if (content) content.style.zoom = "1";
+        }
+    });
     
-    const scaleX = windowWidth / designWidth;
-    const scaleY = windowHeight / designHeight;
-    const scale = Math.min(scaleX, scaleY, 1); // Lấy tỉ lệ nhỏ nhất để không bị tràn
-
-    stage.style.transform = `scale(${scale})`;
-    stage.style.transformOrigin = 'center center';
+    // Riêng bàn thí nghiệm Bước 5, ta cần xử lý đặc biệt để đồ vật không bị bay mất
+    const workbench = document.getElementById('workbench-area');
+    if (windowWidth < 1000 && workbench) {
+        const scale = windowWidth / 1100;
+        workbench.style.transform = `scale(${scale})`;
+        workbench.style.transformOrigin = 'top left';
+    }
 }
-
 // Gọi hàm này mỗi khi xoay màn hình hoặc đổi kích thước
 window.addEventListener('resize', autoScale);
 window.addEventListener('load', autoScale);
 
 // Cập nhật lại hàm showScreen cũ của bạn để nó chạy autoScale
 function showScreen(id) { 
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); 
-    document.getElementById(id).classList.add('active'); 
-    autoScale(); // Thêm dòng này vào cuối hàm showScreen
-}
-      
+    // Ẩn tất cả các màn hình
+    document.querySelectorAll('.screen').forEach(s => {
+        s.classList.remove('active');
+        s.style.display = 'none';
+    }); 
+    
+    // Hiển thị màn hình được chọn
+    const activeScreen = document.getElementById(id);
+    activeScreen.classList.add('active');
+    activeScreen.style.display = (id === 'step4' || id === 'step2' || id === 'step1') ? 'flex' : 'block';
+    
+    // Chạy lệnh tính toán lại kích thước
+    autoScale(); 
+}      
 
 
  function setupSidebar(mode) { currentMode = mode; const sidebar = document.getElementById('s4-sidebar'); sidebar.innerHTML = ""; const data = (mode === "TOOLS") ? groupedTools : groupedChems; Object.keys(data).forEach((nhom, i) => { const btn = document.createElement('button'); btn.className = 's4-cat-btn'; btn.innerText = (i + 1) + ". " + nhom; btn.onclick = () => renderGrid(nhom); sidebar.appendChild(btn); }); renderGrid(Object.keys(data)[0]); }
